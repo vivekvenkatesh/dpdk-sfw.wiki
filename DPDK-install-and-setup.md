@@ -33,7 +33,9 @@ Check the status of the libvirtd by running the below command:
 sudo systemctl status libvirtd
 ```
 
-### Create bridge interface for communicating between host OS (laptop) and guest OS (VM)
+### Create bridge network
+
+* Create a bridge network for communicating between host OS (laptop) and guest OS (VM) 
 
 * DPDK application that we will be building will bind one or more interfaces inside the VM for sending or receiving pkts and execute the stateful firewall logic.
  
@@ -57,7 +59,9 @@ sudo virsh net-define br-net1.xml
 sudo virsh net-define br-net1.xml
 brctl show
 ```
-### Create a VM with the following spec
+### Create the VM
+
+Create the VM with the following spec:
 
 ```
  +------------------------------------------+
