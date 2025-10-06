@@ -110,14 +110,23 @@ Allocate 2048 pages of 2MB each (4 GB RAM)
 
 ```
 echo 2048 | sudo tee /sys/kernel/mm/hugepages/hugepages-2048kB/nr_hugepages
-sudo mkdir /mnt/huge
-sudo mount -t hugetlbfs nodev /mnt/huge
+sudo mkdir -p /dev/hugepages
+sudo mount -t hugetlbfs nodev /dev/hugepages
+sudo chown -R $USER:$USER /dev/hugepages
 ```
 
-To make this permanent across reboots, add the following to /etc/fstab:
+To make this permanent across reboots:
+
+Add the following to /etc/fstab, where uid and gid of 1000 corresponds to that of the user who is running the dpdk application. This can be found by running `id -u` and `id -g` commands. 
 
 ```
-hugetlbfs /mnt/huge hugetlbfs defaults 0 0
+nodev /dev/hugepages hugetlbfs mode=1770,uid=1000,gid=1000 0 0
+```
+
+Then add the following contents to the field of GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub (note: just add to whatever content is already present in your system):
+
+```
+GRUB_CMDLINE_LINUX_DEFAULT="default_hugepagesz=2M hugepagesz=2M hugepages=2048"
 ```
 
 Next step is to bind the interface (or virtual NIC) which will be taken over by DPDK for processing RX traffic and sending TX traffic. To do this, firt load the vfio-pci kernel module:
