@@ -81,3 +81,142 @@ Create the VM with the following spec:
  |  default bridge nw |    | br-net1 bridge nw  |
  +--------------------+    +--------------------+
 ```
+
+### Setup DPDK inside the VM
+
+Install necessary packages:
+
+```
+sudo apt update
+sudo apt install -y build-essential meson ninja-build python3-pyelftools libnuma-dev
+```
+
+Get latest DPDK source code from https://core.dpdk.org/download/ and compile the source code:
+
+```
+wget https://fast.dpdk.org/rel/dpdk-24.11.3.tar.xz
+tar xf dpdk-24.11.3.tar.xz
+cd dpdk-stable-24.11.3/
+meson build
+cd build
+ninja
+sudo ninja install
+sudo ldconfig
+```
+
+Configure hugepages:
+
+Allocate 2048 pages of 2MB each (4 GB RAM)
+
+```
+echo 2048 | sudo tee /sys/kernel/mm/hugepages/hugepages-2048kB/nr_hugepages
+sudo mkdir /mnt/huge
+sudo mount -t hugetlbfs nodev /mnt/huge
+```
+
+To make this permanent across reboots, add the following to /etc/fstab:
+
+```
+hugetlbfs /mnt/huge hugetlbfs defaults 0 0
+```
+
+Next step is to bind the interface (or virtual NIC) which will be taken over by DPDK for processing RX traffic and sending TX traffic. To do this, firt load the vfio-pci kernel module:
+
+```
+sudo modprobe vfio-pci
+```
+
+Initially the interfaces are managed by the Linux Kernel. In my setup, enp8s0 is used for management traffic and enp1s0 & enp7s0 is available for testing purpose. 
+
+```
+dpdk1@dpdk1:~/softwares/dpdk/dpdk-stable-24.11.3/usertools$ ./dpdk-devbind.py --status
+
+Network devices using kernel driver
+===================================
+0000:01:00.0 'Virtio 1.0 network device 1041' if=enp1s0 drv=virtio-pci unused=vfio-pci *Active*
+0000:07:00.0 'Virtio 1.0 network device 1041' if=enp7s0 drv=virtio-pci unused=vfio-pci *Active*
+0000:08:00.0 'Virtio 1.0 network device 1041' if=enp8s0 drv=virtio-pci unused=vfio-pci *Active*
+
+No 'Baseband' devices detected
+==============================
+
+No 'Crypto' devices detected
+============================
+
+No 'DMA' devices detected
+=========================
+
+No 'Eventdev' devices detected
+==============================
+
+No 'Mempool' devices detected
+=============================
+
+No 'Compress' devices detected
+==============================
+
+Misc (rawdev) devices using kernel driver
+=========================================
+0000:04:00.0 'Virtio 1.0 block device 1042' drv=virtio-pci unused=vfio-pci 
+
+No 'Regex' devices detected
+===========================
+
+No 'ML' devices detected
+========================
+```
+
+To bind interface enp1s0 to DPDK,
+
+```
+dpdk1@dpdk1:~/softwares/dpdk/dpdk-stable-24.11.3/usertools$ sudo ./dpdk-devbind.py --bind=vfio-pci 0000:01:00.0
+dpdk1@dpdk1:~/softwares/dpdk/dpdk-stable-24.11.3/usertools$ ./dpdk-devbind.py --status
+
+Network devices using DPDK-compatible driver
+============================================
+0000:01:00.0 'Virtio 1.0 network device 1041' drv=vfio-pci unused=
+
+Network devices using kernel driver
+===================================
+0000:07:00.0 'Virtio 1.0 network device 1041' if=enp7s0 drv=virtio-pci unused=vfio-pci *Active*
+0000:08:00.0 'Virtio 1.0 network device 1041' if=enp8s0 drv=virtio-pci unused=vfio-pci *Active*
+
+No 'Baseband' devices detected
+==============================
+
+No 'Crypto' devices detected
+============================
+
+No 'DMA' devices detected
+=========================
+
+No 'Eventdev' devices detected
+==============================
+
+No 'Mempool' devices detected
+=============================
+
+No 'Compress' devices detected
+==============================
+
+Misc (rawdev) devices using kernel driver
+=========================================
+0000:04:00.0 'Virtio 1.0 block device 1042' drv=virtio-pci unused=vfio-pci 
+
+No 'Regex' devices detected
+===========================
+
+No 'ML' devices detected
+========================
+```
+
+Note:
+
+In case you have any IP already assigned to the interface, the above operation will fail. In such a case, bring down the interface before binding it to DPDK:
+
+```
+sudo ip link set enp1s0 down
+```
+
+
+
