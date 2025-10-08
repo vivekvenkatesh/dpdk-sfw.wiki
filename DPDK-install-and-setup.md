@@ -221,11 +221,33 @@ No 'ML' devices detected
 
 Note:
 
-In case you have any IP already assigned to the interface, the above operation will fail. In such a case, bring down the interface before binding it to DPDK:
+- In case you have any IP already assigned to the interface, the above operation will fail. In such a case, bring down the interface before binding it to DPDK:
 
 ```
 sudo ip link set enp1s0 down
 ```
 
+- Since we are running DPDK inside VM, IOMMU may not be enabled on the VM. To enable this, first make sure that Intel VT-x an Intel VT-d are enabled from host machine's BIOS. Then run the below command and add the following entries to the xml:
 
+```
+sudo virsh edit <vm_name>
+```
+
+Ensure the following new lines are added:
+
+```
+  <features>
+    ...
+    <ioapic driver="qemu"/>
+  </features>
+
+  <devices>
+    ...
+    <iommu model="intel">
+      <driver intremap="on" caching_mode="on" aw_bits="48"/>
+    </iommu>
+  </devices>
+```
+
+Now the binding will go through fine. 
 
