@@ -227,13 +227,13 @@ Note:
 sudo ip link set enp1s0 down
 ```
 
-- Since we are running DPDK inside VM, IOMMU may not be enabled on the VM. To enable this, first make sure that Intel VT-x an Intel VT-d are enabled from host machine's BIOS. Then run the below command and add the following entries to the xml:
+- Since we are running DPDK inside VM, the following update needs to be done on the host
 
 ```
 sudo virsh edit <vm_name>
 ```
 
-Ensure the following new lines are added:
+IOMMU may not be enabled on the VM. To enable this, first make sure that Intel VT-x an Intel VT-d are enabled from host machine's BIOS. Then run the below command and add the following entries to the xml.
 
 ```
   <features>
@@ -247,6 +247,25 @@ Ensure the following new lines are added:
       <driver intremap="on" caching_mode="on" aw_bits="48"/>
     </iommu>
   </devices>
+```
+
+Initializing PCI device from within the VM might fail if the default model type of vritio is used for the bridge interfaces in the host OS. Update them to virtio-net-pci. 
+
+```
+
+    <interface type="network">
+      <mac address="52:54:00:6a:52:76"/>
+      <source network="br-net1"/>
+      <model type="virtio-net-pci"/>
+      <address type="pci" domain="0x0000" bus="0x01" slot="0x00" function="0x0"/>
+    </interface>
+
+    <interface type="network">
+      <mac address="52:54:00:20:32:9d"/>
+      <source network="br-net1"/>
+      <model type="virtio-net-pci"/>
+      <address type="pci" domain="0x0000" bus="0x07" slot="0x00" function="0x0"/>
+    </interface>
 ```
 
 Now the binding will go through fine. 
