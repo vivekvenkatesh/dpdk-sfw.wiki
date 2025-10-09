@@ -82,16 +82,59 @@ Create the VM with the following spec:
  +--------------------+    +--------------------+
 ```
 
+Since we are running DPDK inside a VM, the following updates need to be done to the default VM configuration:
+
+```
+sudo virsh edit <vm_name>
+```
+
+IOMMU may not be enabled on the VM by default. To enable this, first make sure that Intel VT-x an Intel VT-d are enabled from host machine's BIOS. Then run the below command and add the following entries to the xml.
+
+```
+  <features>
+    ...
+    <ioapic driver="qemu"/>
+  </features>
+
+  <devices>
+    ...
+    <iommu model="intel">
+      <driver intremap="on" caching_mode="on" aw_bits="48"/>
+    </iommu>
+  </devices>
+```
+
+Initializing PCI device from within the VM might fail if the default model type of virtio is used for the bridge interfaces in the host OS. Update them to virtio-net-pci. 
+
+```
+
+    <interface type="network">
+      <mac address="52:54:00:6a:52:76"/>
+      <source network="br-net1"/>
+      <model type="virtio-net-pci"/>
+      <address type="pci" domain="0x0000" bus="0x01" slot="0x00" function="0x0"/>
+    </interface>
+
+    <interface type="network">
+      <mac address="52:54:00:20:32:9d"/>
+      <source network="br-net1"/>
+      <model type="virtio-net-pci"/>
+      <address type="pci" domain="0x0000" bus="0x07" slot="0x00" function="0x0"/>
+    </interface>
+```
+
 ### Setup DPDK inside the VM
 
-Install necessary packages:
+#### Install necessary packages
 
 ```
 sudo apt update
 sudo apt install -y build-essential meson ninja-build python3-pyelftools libnuma-dev
 ```
 
-Get latest DPDK source code from https://core.dpdk.org/download/ and compile the source code:
+#### Get latest DPDK source code 
+
+Download from https://core.dpdk.org/download/ and compile the source code:
 
 ```
 wget https://fast.dpdk.org/rel/dpdk-24.11.3.tar.xz
@@ -104,7 +147,7 @@ sudo ninja install
 sudo ldconfig
 ```
 
-Configure hugepages:
+#### Configure hugepages
 
 Allocate 2048 pages of 2MB each (4 GB RAM)
 
@@ -129,7 +172,9 @@ Then add the following contents to the field of GRUB_CMDLINE_LINUX_DEFAULT in /e
 GRUB_CMDLINE_LINUX_DEFAULT="default_hugepagesz=2M hugepagesz=2M hugepages=2048"
 ```
 
-Next step is to bind the interface (or virtual NIC) which will be taken over by DPDK for processing RX traffic and sending TX traffic. To do this, firt load the vfio-pci kernel module:
+#### Bind the virtual NICs to be used by DPDK
+
+Next step is to bind the interface (or virtual NIC) which will be taken over by DPDK for processing RX traffic and sending TX traffic. To do this, first load the vfio-pci kernel module:
 
 ```
 sudo modprobe vfio-pci
@@ -225,47 +270,6 @@ Note:
 
 ```
 sudo ip link set enp1s0 down
-```
-
-- Since we are running DPDK inside VM, the following update needs to be done on the host
-
-```
-sudo virsh edit <vm_name>
-```
-
-IOMMU may not be enabled on the VM. To enable this, first make sure that Intel VT-x an Intel VT-d are enabled from host machine's BIOS. Then run the below command and add the following entries to the xml.
-
-```
-  <features>
-    ...
-    <ioapic driver="qemu"/>
-  </features>
-
-  <devices>
-    ...
-    <iommu model="intel">
-      <driver intremap="on" caching_mode="on" aw_bits="48"/>
-    </iommu>
-  </devices>
-```
-
-Initializing PCI device from within the VM might fail if the default model type of vritio is used for the bridge interfaces in the host OS. Update them to virtio-net-pci. 
-
-```
-
-    <interface type="network">
-      <mac address="52:54:00:6a:52:76"/>
-      <source network="br-net1"/>
-      <model type="virtio-net-pci"/>
-      <address type="pci" domain="0x0000" bus="0x01" slot="0x00" function="0x0"/>
-    </interface>
-
-    <interface type="network">
-      <mac address="52:54:00:20:32:9d"/>
-      <source network="br-net1"/>
-      <model type="virtio-net-pci"/>
-      <address type="pci" domain="0x0000" bus="0x07" slot="0x00" function="0x0"/>
-    </interface>
 ```
 
 Now the binding will go through fine. 
