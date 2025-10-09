@@ -104,21 +104,21 @@ IOMMU may not be enabled on the VM by default. To enable this, first make sure t
   </devices>
 ```
 
-Initializing PCI device from within the VM might fail if the default model type of virtio is used for the bridge interfaces in the host OS. Update them to virtio-net-pci. 
+Initializing PCI device from within the VM might fail if the default model type of virtio is used for the bridge interfaces in the host OS. For me it worked better with vmxnet3.
 
 ```
 
     <interface type="network">
       <mac address="52:54:00:6a:52:76"/>
       <source network="br-net1"/>
-      <model type="virtio-net-pci"/>
+      <model type="vmxnet3"/>
       <address type="pci" domain="0x0000" bus="0x01" slot="0x00" function="0x0"/>
     </interface>
 
     <interface type="network">
       <mac address="52:54:00:20:32:9d"/>
       <source network="br-net1"/>
-      <model type="virtio-net-pci"/>
+      <model type="vmxnet3"/>
       <address type="pci" domain="0x0000" bus="0x07" slot="0x00" function="0x0"/>
     </interface>
 ```
