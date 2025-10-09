@@ -172,6 +172,14 @@ Then add the following contents to the field of GRUB_CMDLINE_LINUX_DEFAULT in /e
 GRUB_CMDLINE_LINUX_DEFAULT="default_hugepagesz=2M hugepagesz=2M hugepages=2048"
 ```
 
+#### Add necessary permissions for DPDK to access VFIO device
+
+Create a file `/etc/udev/rules.d/99-dpdk.rules` and add the below contents:
+
+```
+SUBSYSTEM=="vfio", GROUP="dpdk1", MODE="0660"
+```
+
 #### Bind the virtual NICs to be used by DPDK
 
 Next step is to bind the interface (or virtual NIC) which will be taken over by DPDK for processing RX traffic and sending TX traffic. To do this, first load the vfio-pci kernel module:
