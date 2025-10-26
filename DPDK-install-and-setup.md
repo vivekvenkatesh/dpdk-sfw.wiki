@@ -281,37 +281,3 @@ sudo ip link set enp1s0 down
 ```
 
 Now the binding will go through fine. 
-
-### Setup TAP interface inside the VM
-
-Since the goal of this application is to allow only response to outbound connection but reject inbound connections, for simplicity, to avoid writing custom application logic in DPDK to generate the TCP / ICMP packets, make use of the linux OS's TCP/IP stack for this purpose. 
-
-This is how it works. First create a TAP interface:
-
-Create the file `/etc/systemd/system/tap0.service`
-
-```
-[Unit]
-Description=Create TAP interface tap0
-DefaultDependencies=no
-Before=network-pre.target
-Wants=network-pre.target
-
-[Service]
-Type=oneshot
-ExecStart=/sbin/ip tuntap add dev tap0 mode tap user dpdk1
-ExecStartPost=/sbin/ip link set tap0 up
-ExecStop=/sbin/ip link set tap0 down
-ExecStopPost=/sbin/ip tuntap del dev tap0 mode tap
-RemainAfterExit=yes
-
-[Install]
-WantedBy=multi-user.target
-```
-
-Then enable the TAP interface by running the following commands:
-
-```
-sudo systemctl daemon-reload
-sudo systemctl start tap0.service
-```
