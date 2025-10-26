@@ -288,9 +288,30 @@ Since the goal of this application is to allow only response to outbound connect
 
 This is how it works. First create a TAP interface:
 
-dpdk1@dpdk1:~/git/dpdk-sfw/src$ sudo ip tuntap add dev tap0 mode tap user dpdk1
-dpdk1@dpdk1:~/git/dpdk-sfw/src$ sudo ip link set tap0 up
-dpdk1@dpdk1:~/git/dpdk-sfw/src$ sudo netplan apply
+Create the file `/etc/systemd/system/tap0.service`
 
+```
+[Unit]
+Description=Create TAP interface tap0
+DefaultDependencies=no
+Before=network-pre.target
+Wants=network-pre.target
 
+[Service]
+Type=oneshot
+ExecStart=/sbin/ip tuntap add dev tap0 mode tap user dpdk1
+ExecStartPost=/sbin/ip link set tap0 up
+ExecStop=/sbin/ip link set tap0 down
+ExecStopPost=/sbin/ip tuntap del dev tap0 mode tap
+RemainAfterExit=yes
 
+[Install]
+WantedBy=multi-user.target
+```
+
+Then enable the TAP interface by running the following commands:
+
+```
+sudo systemctl daemon-reload
+sudo systemctl start tap0.service
+```
