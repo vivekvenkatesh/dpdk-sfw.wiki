@@ -282,3 +282,15 @@ sudo ip link set enp1s0 down
 
 Now the binding will go through fine. 
 
+### Setup TAP interface inside the VM
+
+Since the goal of this application is to allow only response to outbound connection but reject inbound connections, for simplicity, to avoid writing custom application logic in DPDK to generate the TCP / ICMP packets, make use of the linux OS's TCP/IP stack for this purpose. 
+
+This is how it works. First create a TAP interface:
+
+dpdk1@dpdk1:~/git/dpdk-sfw/src$ sudo ip tuntap add dev tap0 mode tap user dpdk1
+dpdk1@dpdk1:~/git/dpdk-sfw/src$ sudo ip link set tap0 up
+dpdk1@dpdk1:~/git/dpdk-sfw/src$ sudo netplan apply
+
+
+
