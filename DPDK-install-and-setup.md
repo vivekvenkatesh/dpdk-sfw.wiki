@@ -55,8 +55,8 @@ Then use the virsh utility:
 
 ```
 sudo virsh net-define br-net1.xml
-sudo virsh net-define br-net1.xml
-sudo virsh net-define br-net1.xml
+sudo virsh net-start br-net1
+sudo virsh net-autostart br-net1
 brctl show
 ```
 ### Create the VM
