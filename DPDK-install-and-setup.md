@@ -129,7 +129,7 @@ Initializing PCI device from within the VM might fail if the default model type 
 
 ```
 sudo apt update
-sudo apt install -y build-essential meson ninja-build python3-pyelftools libnuma-dev
+sudo apt install -y build-essential meson ninja-build python3-pyelftools libnuma-dev libpcap-dev
 ```
 
 #### Get latest DPDK source code 
